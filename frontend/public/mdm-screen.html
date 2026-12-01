@@ -36,6 +36,7 @@
     <button id="startBtn">Start</button>
     <button id="stopBtn" class="stop" disabled>Stop</button>
     <label class="ctl"><input type="checkbox" id="control" /> Control (mouse/keyboard)</label>
+    <span id="keydbg" style="font:12px monospace;color:#9CA3AF;min-width:140px"></span>
     <span class="stat"><span class="dot" id="dot"></span><span id="stat">idle</span></span>
   </header>
   <div id="screenWrap" tabindex="0">
@@ -128,12 +129,14 @@ scr.addEventListener("dblclick", (ev)=>{ if(!ctlOn()) return; ev.preventDefault(
 
 // keyboard — capture on the whole document so no click-to-focus is needed; skip our own form fields
 document.addEventListener("keydown", (ev)=>{
-  if(!ctlOn()) return;
   const tag = (ev.target && ev.target.tagName) || "";
   if(tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
   const vk = ev.keyCode || ev.which;
   if(!vk) return;
+  if(!$("control").checked){ $("keydbg").textContent = "key "+vk+" · tick Control"; return; }
+  if(!running){ $("keydbg").textContent = "key "+vk+" · not streaming"; return; }
   ev.preventDefault();
+  $("keydbg").textContent = "⌨ sent "+vk;
   sendInput([{ t:"key", vk, shift: ev.shiftKey, ctrl: ev.ctrlKey, alt: ev.altKey }]);
 }, true);
 
