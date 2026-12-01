@@ -47,6 +47,17 @@ const SCHOOL_C = { ...C, brandFrom: BLUE, brandTo: BLUE_LIGHT }
 
 const EMPTY_FORM = { name: '', device_type: 'system', ip_address: '', mac_address: '', os: '', notes: '' }
 
+// PowerShell the operator runs ON the target PC to read the connection info for the Add-device form.
+const PS_CMD = `# ISF Infra - PC connection info
+$a = Get-NetIPConfiguration | ? { $_.IPv4DefaultGateway -and $_.NetAdapter.Status -eq 'Up' } | select -First 1
+$o = Get-CimInstance Win32_OperatingSystem
+try { $p = irm 'https://api.ipify.org' -TimeoutSec 5 } catch { $p = 'N/A' }
+"Name     = $env:COMPUTERNAME"
+"LocalIP  = $($a.IPv4Address.IPAddress)"
+"MAC      = $($a.NetAdapter.MacAddress)"
+"OS       = $($o.Caption)"
+"PublicIP = $p"`
+
 export default function EnrollmentView() {
   const navigate = useNavigate()
   const [schoolId, setSchoolId] = useState(null)
@@ -54,6 +65,12 @@ export default function EnrollmentView() {
   const [devices, setDevices] = useState([])
   const [loading, setLoading] = useState(false)
   const [showAdd, setShowAdd] = useState(false)
+  const [showPs, setShowPs] = useState(false)
+  const [psCopied, setPsCopied] = useState(false)
+  const copyPs = async () => {
+    try { await navigator.clipboard.writeText(PS_CMD); setPsCopied(true); setTimeout(() => setPsCopied(false), 1600) }
+    catch { setPsCopied(false) }
+  }
   const [form, setForm] = useState(EMPTY_FORM)
   const [saving, setSaving] = useState(false)
   const [busyId, setBusyId] = useState(null)
@@ -187,11 +204,18 @@ export default function EnrollmentView() {
               </div>
             </div>
             {schoolId && (
-              <button onClick={() => setShowAdd(true)}
-                className="ev-btn flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-[13px] font-bold uppercase tracking-wide text-white border-none cursor-pointer shrink-0"
-                style={{ background: GRADIENT, boxShadow: `0 10px 20px -10px ${BLUE}` }}>
-                <i className="ti ti-plus text-[14px]" aria-hidden="true"></i> Add device
-              </button>
+              <div className="flex items-center gap-2 shrink-0">
+                <button onClick={() => setShowPs(true)}
+                  className="ev-btn flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-[12.5px] font-semibold cursor-pointer"
+                  style={{ color: BLUE_DEEP, background: BLUE_BG, border: `1px solid ${BLUE_BORDER}` }}>
+                  <i className="ti ti-terminal-2 text-[14px]" aria-hidden="true"></i> Get PC info
+                </button>
+                <button onClick={() => setShowAdd(true)}
+                  className="ev-btn flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-[13px] font-bold uppercase tracking-wide text-white border-none cursor-pointer"
+                  style={{ background: GRADIENT, boxShadow: `0 10px 20px -10px ${BLUE}` }}>
+                  <i className="ti ti-plus text-[14px]" aria-hidden="true"></i> Add device
+                </button>
+              </div>
             )}
           </div>
 
@@ -344,6 +368,14 @@ export default function EnrollmentView() {
                 </button>
               </div>
 
+              <button type="button" onClick={() => setShowPs(true)}
+                className="w-full mb-4 flex items-center gap-2 px-3 py-2.5 rounded-xl text-[12px] font-semibold cursor-pointer text-left"
+                style={{ color: BLUE_DEEP, background: BLUE_BG, border: `1px dashed ${BLUE}66` }}>
+                <i className="ti ti-terminal-2 text-[15px]" aria-hidden="true"></i>
+                PC ki IP / MAC / OS chahiye? Ye command us PC pe chalao, phir yahan paste karo
+                <i className="ti ti-arrow-right text-[13px] ml-auto" aria-hidden="true"></i>
+              </button>
+
               <div className="text-[12px] font-semibold mb-1.5" style={{ color: C.textPrimary }}>Device type</div>
               <div className="grid grid-cols-2 gap-2 mb-4">
                 {['server', 'system'].map(t => {
@@ -408,6 +440,57 @@ export default function EnrollmentView() {
                   {saving ? <><i className="ti ti-loader-2 animate-spin" aria-hidden="true"></i> Adding…</> : <><i className="ti ti-plus" aria-hidden="true"></i> Add device</>}
                 </button>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showPs && (
+        <div className="fixed inset-0 flex items-center justify-center z-50 p-4" style={{ background: 'rgba(26,26,24,0.5)', backdropFilter: 'blur(3px)' }}
+          onMouseDown={(e) => e.target === e.currentTarget && setShowPs(false)}>
+          <div className="ev-pop rounded-2xl w-full max-w-lg overflow-hidden" style={{ background: C.surface, boxShadow: '0 30px 60px -20px rgba(26,26,24,0.45)' }}>
+            <div className="h-1.5" style={{ background: GRADIENT }} />
+            <div className="p-6">
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center gap-2.5">
+                  <span className="w-9 h-9 rounded-xl flex items-center justify-center" style={{ background: BLUE_BG }}>
+                    <i className="ti ti-terminal-2 text-[16px]" style={{ color: BLUE }} aria-hidden="true"></i>
+                  </span>
+                  <div>
+                    <h2 className="text-[16px] font-extrabold tracking-tight" style={{ color: C.textPrimary }}>PC connection info</h2>
+                    <p className="text-[11.5px]" style={{ color: C.textMuted }}>Us PC pe PowerShell me chalao → values yahan paste</p>
+                  </div>
+                </div>
+                <button onClick={() => setShowPs(false)} className="w-8 h-8 rounded-lg flex items-center justify-center cursor-pointer border-none" style={{ background: C.surfaceAlt, color: C.textSecondary }}>
+                  <i className="ti ti-x text-[15px]" aria-hidden="true"></i>
+                </button>
+              </div>
+
+              <ol className="text-[12px] list-decimal ml-4 space-y-1 mb-3" style={{ color: C.textSecondary }}>
+                <li>Us PC pe <b>PowerShell</b> kholo (Start → "PowerShell")</li>
+                <li>Neeche wali command <b>Copy</b> karke paste karo, Enter dabao</li>
+                <li>Jo <b>Name / LocalIP / MAC / OS</b> aaye wo Add-device form me daal do</li>
+              </ol>
+
+              <div className="relative rounded-xl overflow-hidden" style={{ border: `1px solid ${C.border}` }}>
+                <pre className="text-[11.5px] leading-relaxed p-3.5 overflow-x-auto font-mono m-0" style={{ background: '#0F172A', color: '#E2E8F0' }}>{PS_CMD}</pre>
+                <button onClick={copyPs}
+                  className="absolute top-2 right-2 flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11.5px] font-semibold cursor-pointer border-none"
+                  style={{ background: psCopied ? C.success : '#1E293B', color: '#fff' }}>
+                  <i className={`ti ${psCopied ? 'ti-check' : 'ti-copy'} text-[13px]`} aria-hidden="true"></i>{psCopied ? 'Copied' : 'Copy'}
+                </button>
+              </div>
+
+              <p className="text-[11px] mt-3" style={{ color: C.textMuted }}>
+                <i className="ti ti-info-circle mr-1" aria-hidden="true"></i>
+                Agent install hone ke baad ye info khud auto-report ho jaati hai — ye sirf manually add karne ke liye hai.
+              </p>
+
+              <button onClick={() => setShowPs(false)}
+                className="ev-btn w-full mt-4 py-2.5 rounded-xl text-[13px] font-semibold cursor-pointer"
+                style={{ color: C.textSecondary, background: C.surface, border: `1px solid ${C.border}` }}>
+                Close
+              </button>
             </div>
           </div>
         </div>
