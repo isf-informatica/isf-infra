@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { createSchool } from '../../api/schools'
+import { quickAddPc, remoteScreenUrl } from '../../api/devices'
+import api from '../../api/axios'
 
 const INK = '#1A1A18'
 const SUB = '#5C5C57'
@@ -45,6 +47,8 @@ export default function NewSchool() {
 
   const update = (key, value) => setForm(prev => ({ ...prev, [key]: value }))
 
+  const [done, setDone] = useState(null)   // single-PC success: { schoolId, device }
+
   const handleSubmit = async () => {
     setLoading(true); setError('')
     try {
@@ -55,6 +59,30 @@ export default function NewSchool() {
     } finally { setLoading(false) }
   }
 
+  // Single PC: no school/server setup — one standalone PC, then straight to access.
+  const handleSinglePc = async () => {
+    if (!form.name.trim()) return
+    setLoading(true); setError('')
+    try {
+      const res = await quickAddPc(form.name)
+      setDone(res)   // { schoolId, device:{ id, agent_token } }
+    } catch (err) {
+      setError(err.response?.data?.detail || 'Could not add the PC')
+    } finally { setLoading(false) }
+  }
+
+  const downloadAgent = async (schoolId, deviceId, deviceName) => {
+    try {
+      const res = await api.get(`/easyreach/schools/${schoolId}/devices/${deviceId}/generate-agent`, { responseType: 'blob' })
+      const url = URL.createObjectURL(res.data)
+      const a = document.createElement('a')
+      a.href = url; a.download = `easyreach_agent_${deviceName}.zip`; a.click()
+      URL.revokeObjectURL(url)
+    } catch (err) {
+      setError(err.response?.status === 401 ? 'Session expired — please sign in again.' : 'Failed to download agent ZIP')
+    }
+  }
+
   const steps = ['Institution details', 'Server config', 'Review']
   const typeOptions = [
     { value: 'school', label: 'School', icon: 'ti-school' },
@@ -62,8 +90,10 @@ export default function NewSchool() {
     { value: 'institute', label: 'Institute', icon: 'ti-building-bank' },
     { value: 'event', label: 'Event', icon: 'ti-calendar-event' },
     { value: 'program', label: 'Program', icon: 'ti-flag' },
+    { value: 'standalone', label: 'Single PC', icon: 'ti-device-desktop' },
   ]
   const isEvent = form.institution_type === 'event' || form.institution_type === 'program'
+  const isSinglePc = form.institution_type === 'standalone'
 
   return (
     <div className="min-h-screen font-sans" style={{ background: C.bgApp }}>
@@ -78,7 +108,8 @@ export default function NewSchool() {
       </div>
 
       <div className="max-w-xl mx-auto py-9 px-6">
-        {/* Steps */}
+        {/* Steps (hidden for the single-PC quick flow) */}
+        {!isSinglePc && !done && (
         <div className="flex items-center mb-8">
           {steps.map((label, i) => (
             <div key={i} className="flex items-center flex-1">
@@ -100,11 +131,51 @@ export default function NewSchool() {
             </div>
           ))}
         </div>
+        )}
 
         {/* Card */}
         <div className="rounded-2xl p-7" style={{ background: C.surface, border: `1px solid ${C.border}`, boxShadow: '0 4px 24px -8px rgba(16,24,40,0.08)' }}>
 
-          {step === 1 && (
+          {done && (
+            <div>
+              <div className="flex items-center gap-3 mb-5">
+                <span className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0" style={{ background: C.successBg, border: `1px solid ${C.successBorder}` }}>
+                  <i className="ti ti-check text-[20px]" style={{ color: C.success }} aria-hidden="true"></i>
+                </span>
+                <div>
+                  <div className="text-[15px] font-bold" style={{ color: C.textPrimary }}>{form.name || 'PC'} add ho gaya ✓</div>
+                  <div className="text-[12px]" style={{ color: C.textMuted }}>Standalone Devices me. Ab agent install karke remote access lo.</div>
+                </div>
+              </div>
+              <div className="rounded-xl p-4 mb-4" style={{ background: C.surfaceAlt, border: `1px solid ${C.border}` }}>
+                <ol className="text-[12.5px] list-decimal ml-4 space-y-1" style={{ color: C.textSecondary }}>
+                  <li>Agent ZIP download karke us PC pe le jao</li>
+                  <li><b>install.bat</b> → Run as administrator</li>
+                  <li>PC online hote hi <b>Remote Screen</b> kholo (admin login ka token khud use hoga)</li>
+                </ol>
+              </div>
+              {error && <p className="text-[12px] mb-3" style={{ color: C.danger }}>{error}</p>}
+              <div className="flex gap-2 flex-wrap">
+                <button onClick={() => downloadAgent(done.schoolId, done.device.id, form.name || 'PC')}
+                  className="px-4 py-2.5 rounded-xl text-[13px] font-semibold text-white border-none cursor-pointer"
+                  style={{ background: `linear-gradient(135deg, ${C.brandFrom}, ${C.brandTo})` }}>
+                  <i className="ti ti-download mr-1" aria-hidden="true"></i>Download Agent ZIP
+                </button>
+                <a href={remoteScreenUrl(done.device.id)} target="_blank" rel="noreferrer"
+                  className="px-4 py-2.5 rounded-xl text-[13px] font-semibold cursor-pointer no-underline inline-flex items-center"
+                  style={{ color: '#7C3AED', background: '#F3E8FF', border: '1px solid #E9D5FF' }}>
+                  <i className="ti ti-device-desktop-share mr-1" aria-hidden="true"></i>Remote Screen
+                </a>
+                <button onClick={() => navigate('/mdm/enrollment')}
+                  className="px-4 py-2.5 rounded-xl text-[13px] font-semibold cursor-pointer bg-transparent"
+                  style={{ color: C.textSecondary, border: `1px solid ${C.border}` }}>
+                  Done
+                </button>
+              </div>
+            </div>
+          )}
+
+          {!done && step === 1 && (
             <div>
               <div className="text-[14.5px] font-semibold mb-5" style={{ color: C.textPrimary }}>Institution details</div>
               <div className="mb-5">
@@ -156,6 +227,18 @@ export default function NewSchool() {
                 </div>
               )}
 
+              {isSinglePc ? (
+                <div>
+                  <label className={labelCls} style={{ color: C.textSecondary }}>PC name</label>
+                  <input value={form.name} onChange={e => update('name', e.target.value)} autoFocus
+                    placeholder="e.g. RECEPTION-PC" className={inputCls}
+                    style={{ border: `1px solid ${C.border}`, background: C.surface, color: C.textPrimary }}
+                    onFocus={e => e.target.style.borderColor = INK} onBlur={e => e.target.style.borderColor = C.border} />
+                  <p className="text-[11.5px] mt-2" style={{ color: C.textMuted }}>
+                    Server / institution setup ki zaroorat nahi — ye PC "Standalone Devices" me add hoga. Banne ke baad seedha Agent ZIP + Remote Screen milega.
+                  </p>
+                </div>
+              ) : (
               <div className="grid grid-cols-2 gap-4">
                 {[
                   ['Institution name', 'name', 'MBSE School'],
@@ -173,10 +256,11 @@ export default function NewSchool() {
                   </div>
                 ))}
               </div>
+              )}
             </div>
           )}
 
-          {step === 2 && (
+          {!done && !isSinglePc && step === 2 && (
             <div>
               <div className="text-[14.5px] font-semibold mb-5" style={{ color: C.textPrimary }}>Server configuration</div>
               <div className="grid grid-cols-2 gap-4">
@@ -223,7 +307,7 @@ export default function NewSchool() {
             </div>
           )}
 
-          {step === 3 && (
+          {!done && !isSinglePc && step === 3 && (
             <div>
               <div className="text-[14.5px] font-semibold mb-5" style={{ color: C.textPrimary }}>Review & confirm</div>
               <div className="rounded-xl p-4" style={{ background: C.surfaceAlt, border: `1px solid ${C.border}` }}>
@@ -254,12 +338,19 @@ export default function NewSchool() {
             </div>
           )}
 
+          {!done && (
           <div className="flex justify-between items-center mt-6 pt-5" style={{ borderTop: `1px solid ${C.border}` }}>
-            <button onClick={() => step > 1 ? setStep(step - 1) : navigate(-1)}
+            <button onClick={() => (!isSinglePc && step > 1) ? setStep(step - 1) : navigate(-1)}
               className="text-[13px] font-medium cursor-pointer bg-transparent border-none" style={{ color: C.textSecondary }}>
-              {step === 1 ? 'Cancel' : '← Back'}
+              {(isSinglePc || step === 1) ? 'Cancel' : '← Back'}
             </button>
-            {step < 3 ? (
+            {isSinglePc ? (
+              <button onClick={handleSinglePc} disabled={loading || !form.name.trim()}
+                className="px-6 py-2.5 rounded-xl text-[13.5px] font-semibold text-white border-none cursor-pointer disabled:opacity-40 shadow-sm"
+                style={{ background: 'linear-gradient(135deg,#7C3AED,#6D28D9)' }}>
+                {loading ? 'Adding…' : 'Create & access →'}
+              </button>
+            ) : step < 3 ? (
               <button onClick={() => setStep(step + 1)}
                 disabled={step === 1 && (!form.name || !form.code)}
                 className="px-6 py-2.5 rounded-xl text-[13.5px] font-semibold text-white border-none cursor-pointer disabled:opacity-40 shadow-sm"
@@ -274,6 +365,7 @@ export default function NewSchool() {
               </button>
             )}
           </div>
+          )}
         </div>
       </div>
     </div>

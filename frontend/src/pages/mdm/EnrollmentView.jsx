@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { getDevices, addDevice, deleteDevice } from '../../api/devices'
+import { getDevices, addDevice, deleteDevice, quickAddPc, remoteScreenUrl } from '../../api/devices'
 import api from '../../api/axios'
-import useAuthStore from '../../store/authStore'
 import Topbar from '../../components/common/Topbar'
 import SchoolCards from '../../components/mdm/SchoolCards'
 
@@ -50,7 +49,6 @@ const EMPTY_FORM = { name: '', device_type: 'system', ip_address: '', mac_addres
 
 export default function EnrollmentView() {
   const navigate = useNavigate()
-  const token = useAuthStore(state => state.token)
   const [schoolId, setSchoolId] = useState(null)
   const [schoolName, setSchoolName] = useState('')
   const [devices, setDevices] = useState([])
@@ -77,6 +75,21 @@ export default function EnrollmentView() {
     setSchoolId(id)
     setSchoolName(name)
     load(id)
+  }
+
+  // Quick-add a single standalone PC (no school/server setup) and jump to it.
+  const handleQuickPc = async () => {
+    const name = window.prompt('Naam do is PC ka (e.g. RECEPTION-PC):', 'PC-01')
+    if (!name || !name.trim()) return
+    setBusyId('quickpc')
+    try {
+      const { schoolId: sid } = await quickAddPc(name)
+      selectSchool(sid, 'Standalone Devices')   // lands on the device list with Agent ZIP + Remote Screen
+    } catch (err) {
+      alert('Could not add PC — ' + (err.response?.data?.detail || err.message || 'try again'))
+    } finally {
+      setBusyId(null)
+    }
   }
 
   const handleAdd = async () => {
@@ -110,18 +123,14 @@ export default function EnrollmentView() {
   const downloadAgentZip = async (deviceId, deviceName) => {
     setBusyId('zip-' + deviceId)
     try {
-      const base = api.defaults?.baseURL || ''
-      const res = await fetch(`${base}/schools/${schoolId}/devices/${deviceId}/generate-agent`, {
-        headers: { Authorization: `Bearer ${token}` },
-      })
-      if (!res.ok) throw new Error('Failed')
-      const blob = await res.blob()
-      const url = URL.createObjectURL(blob)
+      // shared axios instance → correct /easyreach prefix + current token (interceptor)
+      const res = await api.get(`/easyreach/schools/${schoolId}/devices/${deviceId}/generate-agent`, { responseType: 'blob' })
+      const url = URL.createObjectURL(res.data)
       const a = document.createElement('a')
       a.href = url; a.download = `easyreach_agent_${deviceName}.zip`; a.click()
       URL.revokeObjectURL(url)
-    } catch {
-      alert('Failed to download agent ZIP')
+    } catch (err) {
+      alert(err.response?.status === 401 ? 'Session expired — please sign in again.' : 'Failed to download agent ZIP')
     } finally {
       setBusyId(null)
     }
@@ -187,10 +196,30 @@ export default function EnrollmentView() {
           </div>
 
           {!schoolId ? (
-            // STEP 1 — pick (or create) a school/college first.
-            <SchoolCards C={SCHOOL_C} accent={BLUE} onSelect={selectSchool} hideHeader
-              title="Device enrollment & provisioning"
-              subtitle="Choose a school or college to manage its devices" />
+            // STEP 1 — pick a school/college, OR quick-add a single standalone PC.
+            <>
+              <div className="rounded-2xl p-4 mb-5 flex items-center justify-between gap-3 flex-wrap"
+                style={{ background: '#F5F3FF', border: '1px solid #E9D5FF' }}>
+                <div className="flex items-center gap-3 min-w-0">
+                  <span className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style={{ background: '#EDE9FE' }}>
+                    <i className="ti ti-device-desktop text-[18px]" style={{ color: '#7C3AED' }} aria-hidden="true"></i>
+                  </span>
+                  <div className="min-w-0">
+                    <div className="text-[13.5px] font-bold" style={{ color: '#5B21B6' }}>Just one PC?</div>
+                    <div className="text-[11.5px]" style={{ color: '#7C3AED' }}>Bina school/server setup ke ek single PC add karo aur turant remote access lo.</div>
+                  </div>
+                </div>
+                <button onClick={handleQuickPc} disabled={busyId === 'quickpc'}
+                  className="ev-btn inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-[12.5px] font-bold text-white border-none cursor-pointer shrink-0"
+                  style={{ background: 'linear-gradient(135deg,#7C3AED,#6D28D9)' }}>
+                  <i className={`ti ${busyId === 'quickpc' ? 'ti-loader-2 animate-spin' : 'ti-plus'} text-[13px]`} aria-hidden="true"></i>
+                  Quick add single PC
+                </button>
+              </div>
+              <SchoolCards C={SCHOOL_C} accent={BLUE} onSelect={selectSchool} hideHeader
+                title="Device enrollment & provisioning"
+                subtitle="Choose a school or college to manage its devices" />
+            </>
           ) : (
             // STEP 2 — devices that belong to the selected school.
             <>
@@ -266,6 +295,13 @@ export default function EnrollmentView() {
                           </div>
                         </div>
                         <div className="flex items-center gap-2 shrink-0">
+                          {d.device_type === 'system' && (
+                            <a href={remoteScreenUrl(d.id)} target="_blank" rel="noreferrer"
+                              className="ev-btn text-[12px] font-semibold px-3 py-1.5 rounded-lg cursor-pointer no-underline"
+                              style={{ color: '#7C3AED', background: '#F3E8FF', border: '1px solid #E9D5FF' }}>
+                              <i className="ti ti-device-desktop-share mr-1" aria-hidden="true"></i>Remote Screen
+                            </a>
+                          )}
                           <button onClick={() => downloadAgentZip(d.id, d.name)} disabled={busyId === 'zip-' + d.id}
                             className="ev-btn text-[12px] font-semibold px-3 py-1.5 rounded-lg cursor-pointer"
                             style={{ color: BLUE_DEEP, background: BLUE_BG, border: `1px solid ${BLUE_BORDER}` }}>
