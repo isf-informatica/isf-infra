@@ -32,7 +32,7 @@
     <span style="color:var(--muted);font-size:12px">Remote Screen</span>
     <input class="id" id="devId" placeholder="device id" />
     <input class="tok" id="tok" placeholder="admin token (auto)" />
-    <select id="fps"><option value="1">1 fps</option><option value="2" selected>2 fps</option><option value="3">3 fps</option><option value="5">5 fps</option></select>
+    <select id="fps"><option value="2">2 fps</option><option value="3">3 fps</option><option value="5" selected>5 fps</option><option value="8">8 fps</option><option value="10">10 fps</option></select>
     <button id="startBtn">Start</button>
     <button id="stopBtn" class="stop" disabled>Stop</button>
     <label class="ctl"><input type="checkbox" id="control" /> Control (mouse/keyboard)</label>
@@ -92,8 +92,8 @@ async function loop(){
       setStat(r.status===404 ? "waiting for frame…" : ("frame "+r.status), r.status===404?undefined:false);
     }
   } catch(e){ setStat("offline", false); }
-  const fps = +$("fps").value || 2;
-  pollTimer = setTimeout(loop, Math.max(200, 1000/fps));
+  const fps = +$("fps").value || 5;
+  pollTimer = setTimeout(loop, Math.max(60, 1000/fps));
 }
 
 // input → normalized coords
