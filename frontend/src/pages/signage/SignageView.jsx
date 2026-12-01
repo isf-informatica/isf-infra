@@ -6,6 +6,7 @@ import {
 import { getInstitutions } from '../../api/appManagement'
 import {
   PLATFORMS, MEDIA_TYPES, getSignageSummary, getScreens, addScreen, screenCommand, deleteScreen,
+  getScreenToken, playerPairInfo,
   getContent, uploadMedia, deleteMedia, getPlaylists, savePlaylist, deletePlaylist, pushPlaylist,
   getSchedules, saveSchedule, deleteSchedule, getAnalytics, exportAnalytics,
 } from '../../api/signage'
@@ -124,6 +125,7 @@ function ScreensTab({ institutions, toast, onChange }) {
   const [busy, setBusy] = useState(null)
   const [adding, setAdding] = useState(false)
   const [shot, setShot] = useState(null)
+  const [pair, setPair] = useState(null)   // { name, enrollToken } — shown to pair the on-screen player
 
   const load = useCallback(() => getScreens().then(setList), [])
   useEffect(() => { load() }, [load])
@@ -140,6 +142,7 @@ function ScreensTab({ institutions, toast, onChange }) {
     if (type !== 'screenshot') toast(`${label} — ${sc.name}`)
   }
   const del = async (sc) => { if (!window.confirm(`Remove ${sc.name}?`)) return; setBusy(sc.id + 'del'); await deleteScreen(sc.id); await load(); onChange(); setBusy(null); toast('Screen removed') }
+  const showToken = async (sc) => { setBusy(sc.id + 'pair'); try { setPair(await getScreenToken(sc.id)) } catch { toast('Could not load token') } setBusy(null) }
 
   return (
     <Card>
@@ -177,6 +180,7 @@ function ScreensTab({ institutions, toast, onChange }) {
                     <td className="px-3 py-3"><Pill small meta={st} /><div className="text-[10.5px] mt-0.5" style={{ color: C.textMuted }}>{s.status === 'offline' ? `seen ${timeAgo(s.lastSeen)}` : timeAgo(s.lastSeen)}</div></td>
                     <td className="px-5 py-3 text-right">
                       <div className="inline-flex gap-1">
+                        <IconBtn icon="ti-qrcode" title="Pair / show token" loading={busy === s.id + 'pair'} onClick={() => showToken(s)} />
                         <IconBtn icon="ti-camera" title="Screenshot" loading={busy === s.id + 'screenshot'} onClick={() => cmd(s, 'screenshot')} />
                         <IconBtn icon="ti-refresh" title="Refresh content" loading={busy === s.id + 'refresh'} onClick={() => cmd(s, 'refresh', 'Content refreshed')} />
                         <IconBtn icon="ti-rotate" title="Restart" loading={busy === s.id + 'restart'} onClick={() => cmd(s, 'restart', 'Restarted')} />
@@ -193,7 +197,8 @@ function ScreensTab({ institutions, toast, onChange }) {
           </table>
         </div>
       )}
-      {adding && <AddScreenModal institutions={institutions} onClose={() => setAdding(false)} onAdded={async (sc) => { setAdding(false); await load(); onChange(); toast(`Screen added — ${sc.name}`) }} />}
+      {adding && <AddScreenModal institutions={institutions} onClose={() => setAdding(false)} onAdded={async (sc) => { setAdding(false); await load(); onChange(); toast(`Screen added — ${sc.name}`); if (sc?.enrollToken) setPair({ name: sc.name, enrollToken: sc.enrollToken }) }} />}
+      {pair && <PairScreenModal screen={pair} toast={toast} onClose={() => setPair(null)} />}
       {shot && (
         <Modal title={`Live screenshot — ${shot.sc.name}`} onClose={() => setShot(null)} width={560}>
           <div className="rounded-xl overflow-hidden flex items-center justify-center relative" style={{ aspectRatio: shot.sc.orientation === 'portrait' ? '9/16' : '16/9', background: THEME.gradient, maxHeight: 380, margin: '0 auto' }}>
@@ -227,6 +232,34 @@ function AddScreenModal({ institutions, onClose, onAdded }) {
       <div className="flex justify-end gap-2 pt-2">
         <Btn onClick={onClose}>Cancel</Btn>
         <Btn variant="accent" icon="ti-plus" loading={busy} disabled={!form.name.trim()} onClick={async () => { setBusy(true); onAdded(await addScreen(form)) }}>Add screen</Btn>
+      </div>
+    </Modal>
+  )
+}
+
+function PairScreenModal({ screen, toast, onClose }) {
+  const { playerUrl, apiBase } = playerPairInfo()
+  const copy = async (val, label) => { try { await navigator.clipboard.writeText(val); toast(`${label} copied`) } catch { toast('Copy failed — select manually') } }
+  const Row = ({ label, value, mono }) => (
+    <div className="mb-3">
+      <div className="text-[11px] font-semibold uppercase tracking-wider mb-1" style={{ color: C.textMuted }}>{label}</div>
+      <div className="flex items-stretch gap-2">
+        <div className={`flex-1 px-3 py-2 rounded-xl text-[12.5px] break-all ${mono ? 'mono' : ''}`} style={{ border: `1px solid ${C.systemBorder}`, background: C.surfaceAlt, color: C.textPrimary }}>{value}</div>
+        <Btn icon="ti-copy" onClick={() => copy(value, label)}>Copy</Btn>
+      </div>
+    </div>
+  )
+  return (
+    <Modal title={`Pair screen — ${screen.name}`} onClose={onClose} width={560}>
+      <p className="text-[12.5px] mb-4" style={{ color: C.textSecondary }}>
+        Is screen ko connect karne ke liye uske display/TV par player kholo aur neeche ki details daalo. Jaise hi player register hoga, yeh screen <b>Online</b> dikhne lagegi.
+      </p>
+      <Row label="1 · Player URL (screen ke browser me kholo)" value={playerUrl} />
+      <Row label="2 · API base URL" value={apiBase} mono />
+      <Row label="3 · Enrollment token (ye paste karo)" value={screen.enrollToken} mono />
+      <div className="mt-2 px-3 py-2.5 rounded-xl text-[11.5px]" style={{ background: C.surfaceAlt, color: C.textMuted }}>
+        <i className="ti ti-info-circle mr-1" aria-hidden="true"></i>
+        Token secret hai — sirf is screen ko pair karne ke liye. Kisi aur ke saath share mat karo. Baad me chahiye to row ke <b>Pair</b> button se dobara dikh jayega.
       </div>
     </Modal>
   )

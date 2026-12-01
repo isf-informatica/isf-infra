@@ -45,6 +45,18 @@ export const addScreen = async (data) => {
   return res.data.data   // includes enrollToken (pair the player with this)
 }
 
+// GET /signage/screens/{id}/token  → reveal the enrollment token to (re)pair the player
+export const getScreenToken = async (id) => {
+  const res = await api.get(`/easyreach/signage/screens/${id}/token`)
+  return res.data   // { screenId, name, enrollToken }
+}
+
+// Where the on-screen player lives + which API base it should talk to.
+export const playerPairInfo = () => ({
+  playerUrl: `${window.location.origin}/signage-player.html`,
+  apiBase: `${(api.defaults.baseURL || '').replace(/\/$/, '')}/easyreach`,
+})
+
 // POST /signage/screens/{id}/command   type = restart | refresh | power_on | power_off | screenshot
 export const screenCommand = async (id, type) => {
   const res = await api.post(`/easyreach/signage/screens/${id}/command`, { type })
