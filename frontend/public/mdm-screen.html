@@ -108,9 +108,32 @@ function normXY(ev){
 }
 async function sendInput(events){ if(!running||!devId) return; try { await api(`/mdm/screen/${devId}/input`, { method:"POST", headers:{...auth(),"Content-Type":"application/json"}, body: JSON.stringify({ events }) }); } catch {} }
 
-$("screen").addEventListener("click", (ev)=>{ if(!$("control").checked) return; const p = normXY(ev); sendInput([{ t:"click", x:p.x, y:p.y }]); });
-$("screen").addEventListener("contextmenu", (ev)=>{ if(!$("control").checked) return; ev.preventDefault(); const p = normXY(ev); sendInput([{ t:"rclick", x:p.x, y:p.y }]); });
-$("screenWrap").addEventListener("keydown", (ev)=>{ if(!$("control").checked) return; ev.preventDefault(); sendInput([{ t:"key", vk: ev.keyCode }]); });
+// ── Full mouse + keyboard control ──
+const ctlOn = () => $("control").checked && running;
+let _lastMove = 0;
+const scr = $("screen");
+scr.draggable = false;
+function setCur(){ scr.style.cursor = $("control").checked ? "crosshair" : "default"; }
+$("control").addEventListener("change", setCur); setCur();
+
+scr.addEventListener("mousedown", (ev)=>{ if(!ctlOn()) return; ev.preventDefault(); const p = normXY(ev);
+  sendInput([{ t: ev.button === 2 ? "rclick" : "down", x:p.x, y:p.y }]); });
+scr.addEventListener("mouseup", (ev)=>{ if(!ctlOn() || ev.button === 2) return; ev.preventDefault(); const p = normXY(ev);
+  sendInput([{ t:"up", x:p.x, y:p.y }]); });
+scr.addEventListener("mousemove", (ev)=>{ if(!ctlOn()) return; const now = Date.now(); if(now - _lastMove < 70) return; _lastMove = now;
+  const p = normXY(ev); sendInput([{ t:"move", x:p.x, y:p.y }]); });
+scr.addEventListener("contextmenu", (ev)=>{ ev.preventDefault(); if(!ctlOn()) return; const p = normXY(ev); sendInput([{ t:"rclick", x:p.x, y:p.y }]); });
+scr.addEventListener("dblclick", (ev)=>{ if(!ctlOn()) return; ev.preventDefault(); const p = normXY(ev);
+  sendInput([{ t:"down", x:p.x, y:p.y }, { t:"up", x:p.x, y:p.y }, { t:"down", x:p.x, y:p.y }, { t:"up", x:p.x, y:p.y }]); });
+
+// keyboard — capture on the whole document so no click-to-focus is needed; skip our own form fields
+document.addEventListener("keydown", (ev)=>{
+  if(!ctlOn()) return;
+  const tag = (ev.target && ev.target.tagName) || "";
+  if(tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
+  ev.preventDefault();
+  sendInput([{ t:"key", vk: ev.keyCode || ev.which }]);
+});
 
 $("startBtn").onclick = start;
 $("stopBtn").onclick = stop;
