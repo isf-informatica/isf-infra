@@ -131,9 +131,11 @@ document.addEventListener("keydown", (ev)=>{
   if(!ctlOn()) return;
   const tag = (ev.target && ev.target.tagName) || "";
   if(tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
+  const vk = ev.keyCode || ev.which;
+  if(!vk) return;
   ev.preventDefault();
-  sendInput([{ t:"key", vk: ev.keyCode || ev.which }]);
-});
+  sendInput([{ t:"key", vk, shift: ev.shiftKey, ctrl: ev.ctrlKey, alt: ev.altKey }]);
+}, true);
 
 $("startBtn").onclick = start;
 $("stopBtn").onclick = stop;
