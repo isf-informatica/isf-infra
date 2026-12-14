@@ -1,8 +1,10 @@
 // src/api/license.js
 // Same pattern as ../api/auth.js — talks to the FastAPI router mounted at /easyreach.
 import useAuthStore from '../store/authStore'
+import api from './axios'
 
-const BASE = 'https://dolphin-app-33jp4.ondigitalocean.app/easyreach'
+// Same backend as every other module (VITE_API_URL or the live backend)
+const BASE = `${api.defaults.baseURL}/easyreach`
 
 function authHeaders() {
   // Login.jsx calls setAuth({...}, access_token) — the store may expose the

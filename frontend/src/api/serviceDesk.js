@@ -1,7 +1,9 @@
 // src/api/serviceDesk.js
-// NOTE: API_BASE must be the same backend base URL that src/api/auth.js uses
-// (the DigitalOcean URL that ends with /easyreach).
-const API_BASE = import.meta.env.VITE_API_BASE_URL || 'https://dolphin-app-33jp4.ondigitalocean.app/easyreach'
+// API_BASE follows the shared axios baseURL (VITE_API_URL or the live backend),
+// so a local / on-prem backend works without editing this file.
+import api from './axios'
+
+const API_BASE = import.meta.env.VITE_API_BASE_URL || `${api.defaults.baseURL}/easyreach`
 
 async function request(path, token, options = {}) {
   const res = await fetch(`${API_BASE}${path}`, {
