@@ -23,9 +23,12 @@ Neeche section 1–2 ki tables 3 Nov ki hain; jahan ye section alag kehta hai, y
 | IAM Integration (OIDC SSO: Entra ID / Google / Keycloak, directory group → role) | ✅ Live | Login page + `/mdm/groups-roles` → SSO & Directory |
 | Agent API URL configurable (on-prem / NIC / MeghRaj) | ✅ env `EASYREACH_PUBLIC_API` | backend |
 | Online status bug (agent_online kabhi 0 nahi hota tha) | ✅ Fixed — last ping 3 min ke andar = online | Reports + Dashboard |
-| Multi-OS (Android / iOS / Linux agents) | 🔴 Baaki — sirf Windows agent hai | — |
-| Containerization (BYOD work profile) | 🔴 Baaki — Android agent ke baad | — |
-| Real GPS geofencing | 🔴 Baaki — Android agent chahiye; Windows par IP-based | — |
+<!-- | Multi-OS (Android / iOS / Linux agents) | 🔴 Baaki — sirf Windows agent hai | — | -->
+<!-- | Real GPS geofencing | 🔴 Baaki — Android agent chahiye; Windows par IP-based | — | -->
+| Android agent (Device Owner, Kotlin) | 🟠 Code + backend + QR enrollment UI ready; **APK abhi build/test nahi hua** | `android-agent/`, Enrollment → Enroll Android (QR) |
+| Real GPS geofencing | 🟠 Backend ready + tested (simulated); Android agent build ke baad live | `/device-agent/location` |
+| iOS / Linux agents | 🔴 Baaki | — |
+| Containerization (BYOD work profile) | 🔴 Baaki — Android agent stable hone ke baad | — |
 | InfraNet, InfraDMS, InfraCloud, InfraSurveillance, SmartMeters | ⚪ Coming soon | — |
 
 **Deploy steps (Dec 2026):**

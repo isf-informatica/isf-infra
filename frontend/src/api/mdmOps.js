@@ -102,3 +102,18 @@ export const getMdmDeviceDetails = async (deviceId) => {
   const res = await api.get(`/easyreach/mdm/devices/${deviceId}/details`)
   return res.data
 }
+
+/* ── Android agent (Device Owner) — QR enrollment  (Dec 2026) ── */
+// GET/PUT /easyreach/mdm/android/config  { apkUrl, signatureChecksum, wifiSsid, wifiPassword, wifiSecurity, locationIntervalMin }
+export const getAndroidConfig = async () => (await api.get('/easyreach/mdm/android/config')).data.data
+export const saveAndroidConfig = async (cfg) => (await api.put('/easyreach/mdm/android/config', cfg)).data.data
+
+// GET/POST /easyreach/mdm/android/enroll-tokens  → { token, qr (JSON string), state, used, maxDevices, expiresAt }
+export const getEnrollTokens = async () => (await api.get('/easyreach/mdm/android/enroll-tokens')).data.data || []
+export const createEnrollToken = async (schoolId, days = 7, maxDevices = 500) =>
+  (await api.post('/easyreach/mdm/android/enroll-tokens', { schoolId, days, maxDevices })).data.data
+export const revokeEnrollToken = async (id) => (await api.post(`/easyreach/mdm/android/enroll-tokens/${id}/revoke`)).data
+
+// GET /easyreach/mdm/devices/{id}/locations  → GPS trail (newest first)
+export const getDeviceLocations = async (deviceId, limit = 100) =>
+  (await api.get(`/easyreach/mdm/devices/${deviceId}/locations`, { params: { limit } })).data.data || []

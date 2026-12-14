@@ -4,6 +4,8 @@ import { getDevices, addDevice, deleteDevice, quickAddPc, remoteScreenUrl } from
 import api from '../../api/axios'
 import Topbar from '../../components/common/Topbar'
 import SchoolCards from '../../components/mdm/SchoolCards'
+import QRCode from 'qrcode'
+import { getAndroidConfig, saveAndroidConfig, createEnrollToken, getEnrollTokens, revokeEnrollToken } from '../../api/mdmOps'
 
 /* Shell tokens are identical to Login.jsx / MdmHub.jsx so Topbar/Sidebar match.
    Page accent = blue, same as the Device Enrollment card on the MDM hub. */
@@ -74,6 +76,7 @@ export default function EnrollmentView() {
   const [form, setForm] = useState(EMPTY_FORM)
   const [saving, setSaving] = useState(false)
   const [busyId, setBusyId] = useState(null)
+  const [showAndroid, setShowAndroid] = useState(false)   // (Dec 2026) Android QR enrollment
 
   const load = (id) => {
     setLoading(true)
@@ -205,6 +208,11 @@ export default function EnrollmentView() {
             </div>
             {schoolId && (
               <div className="flex items-center gap-2 shrink-0">
+                <button onClick={() => setShowAndroid(true)}
+                  className="ev-btn flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-[12.5px] font-semibold cursor-pointer"
+                  style={{ color: '#166534', background: '#F0FDF4', border: '1px solid #BBF7D0' }}>
+                  <i className="ti ti-brand-android text-[14px]" aria-hidden="true"></i> Enroll Android (QR)
+                </button>
                 <button onClick={() => setShowPs(true)}
                   className="ev-btn flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-[12.5px] font-semibold cursor-pointer"
                   style={{ color: BLUE_DEEP, background: BLUE_BG, border: `1px solid ${BLUE_BORDER}` }}>
@@ -445,6 +453,8 @@ export default function EnrollmentView() {
         </div>
       )}
 
+      {showAndroid && <AndroidEnrollModal schoolId={schoolId} schoolName={schoolName} onClose={() => { setShowAndroid(false); load(schoolId) }} />}
+
       {showPs && (
         <div className="fixed inset-0 flex items-center justify-center z-50 p-4" style={{ background: 'rgba(26,26,24,0.5)', backdropFilter: 'blur(3px)' }}
           onMouseDown={(e) => e.target === e.currentTarget && setShowPs(false)}>
@@ -495,6 +505,135 @@ export default function EnrollmentView() {
           </div>
         </div>
       )}
+    </div>
+  )
+}
+
+/* ───────────── Android QR enrollment (Dec 2026) ─────────────
+   Factory-reset tablet → tap the welcome screen 6 times → scan this QR.
+   Android downloads the InfraPoint agent, makes it Device Owner and enrolls
+   it into this institution. */
+function AndroidLabel({ t }) {
+  return <span className="block text-[11.5px] font-semibold mb-1" style={{ color: C.textSecondary }}>{t}</span>
+}
+
+function AndroidEnrollModal({ schoolId, schoolName, onClose }) {
+  const [cfg, setCfg] = useState(null)
+  const [tok, setTok] = useState(null)
+  const [img, setImg] = useState('')
+  const [days, setDays] = useState(7)
+  const [max, setMax] = useState(500)
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState('')
+  const [showCfg, setShowCfg] = useState(false)
+  const [form, setForm] = useState({})
+
+  useEffect(() => {
+    getAndroidConfig().then(c => { setCfg(c); setForm({ ...c, wifiPassword: '' }); if (!c.apkUrl) setShowCfg(true) }).catch(() => setMsg('Could not load Android settings'))
+    getEnrollTokens().then(list => {
+      const t = list.find(x => x.schoolId === schoolId && x.state === 'active')
+      if (t) setTok(t)
+    }).catch(() => {})
+  }, [schoolId])
+
+  useEffect(() => {
+    if (!tok?.qr) return
+    QRCode.toDataURL(tok.qr, { errorCorrectionLevel: 'M', margin: 1, width: 300 }).then(setImg).catch(() => setImg(''))
+  }, [tok])
+
+  const generate = async () => {
+    setBusy(true); setMsg('')
+    try { setTok(await createEnrollToken(schoolId, days, max)) } catch (e) { setMsg(e?.response?.data?.detail || 'Could not create code (admin only)') }
+    finally { setBusy(false) }
+  }
+  const revoke = async () => {
+    if (!window.confirm('Revoke this enrollment code? Devices already enrolled stay enrolled.')) return
+    await revokeEnrollToken(tok.id); setTok(null)
+  }
+  const saveCfg = async () => {
+    try {
+      const c = await saveAndroidConfig({ apkUrl: form.apkUrl, signatureChecksum: form.signatureChecksum, wifiSsid: form.wifiSsid,
+        wifiPassword: form.wifiPassword || null, wifiSecurity: form.wifiSecurity, locationIntervalMin: +form.locationIntervalMin || 10 })
+      setCfg(c); setShowCfg(false); setMsg('Settings saved — generate a new QR so it carries them'); setTok(null)
+    } catch (e) { setMsg(e?.response?.data?.detail || 'Save failed (admin only)') }
+  }
+
+  const inp = 'ev-input w-full text-[12.5px] px-3 py-2 rounded-lg'
+  const ist = { border: `1px solid ${C.border}`, background: C.surface, color: C.textPrimary }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(26,26,24,0.45)' }} onClick={onClose}>
+      <div className="ev-pop w-full max-w-[720px] max-h-[92vh] overflow-y-auto rounded-2xl p-6" style={{ background: C.surface }} onClick={e => e.stopPropagation()}>
+        <div className="flex items-center justify-between mb-1">
+          <div className="text-[16px] font-bold flex items-center gap-2" style={{ color: C.textPrimary }}>
+            <i className="ti ti-brand-android" style={{ color: '#16A34A' }} aria-hidden="true"></i> Enroll Android devices — {schoolName}
+          </div>
+          <button onClick={onClose} className="w-8 h-8 rounded-full cursor-pointer" style={{ border: `1px solid ${C.border}`, background: C.surface }} aria-label="Close"><i className="ti ti-x" aria-hidden="true"></i></button>
+        </div>
+        <p className="text-[12.5px] mb-4" style={{ color: C.textSecondary }}>One QR enrolls many tablets / phones as fully-managed devices (Android 8+).</p>
+        {msg && <div className="text-[12.5px] mb-3 px-3 py-2 rounded-lg" style={{ background: C.surfaceAlt, color: C.textPrimary }}>{msg}</div>}
+
+        {cfg && !cfg.apkUrl && !showCfg && <div className="text-[12.5px] mb-3" style={{ color: C.danger }}>Agent APK link is not set yet — open Agent settings first.</div>}
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div className="rounded-xl p-4 flex flex-col items-center justify-center" style={{ background: C.surfaceAlt, minHeight: 320 }}>
+            {img && tok ? (
+              <>
+                <img src={img} alt="Android enrollment QR code" className="w-[260px] h-[260px]" style={{ imageRendering: 'pixelated' }} />
+                <div className="text-[12px] mt-2 font-mono" style={{ color: C.textPrimary }}>Code: {tok.token}</div>
+                <div className="text-[11.5px]" style={{ color: C.textSecondary }}>{tok.used}/{tok.maxDevices} used · expires {new Date(tok.expiresAt).toLocaleDateString('en-IN')}</div>
+                <div className="flex gap-2 mt-3">
+                  <a href={img} download={`infrapoint-android-qr-${tok.token}.png`} className="text-[12px] font-semibold px-3 py-1.5 rounded-lg no-underline" style={{ border: `1px solid ${C.border}`, background: C.surface, color: C.textPrimary }}>
+                    <i className="ti ti-download mr-1" aria-hidden="true"></i>Download PNG</a>
+                  <button onClick={revoke} className="text-[12px] font-semibold px-3 py-1.5 rounded-lg cursor-pointer" style={{ border: `1px solid ${C.dangerBorder}`, background: C.dangerBg, color: C.danger }}>Revoke</button>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="grid grid-cols-2 gap-3 w-full mb-3">
+                  <label><AndroidLabel t="Valid for" /><select className={inp} style={ist} value={days} onChange={e => setDays(+e.target.value)}>{[1, 7, 30, 90].map(d => <option key={d} value={d}>{d} day{d > 1 ? 's' : ''}</option>)}</select></label>
+                  <label><AndroidLabel t="Max devices" /><input type="number" min={1} className={inp} style={ist} value={max} onChange={e => setMax(+e.target.value)} /></label>
+                </div>
+                <button onClick={generate} disabled={busy || !cfg?.apkUrl} className="ev-btn px-4 py-2.5 rounded-xl text-[13px] font-bold text-white border-none cursor-pointer"
+                  style={{ background: GRADIENT, opacity: cfg?.apkUrl ? 1 : 0.5 }}>
+                  <i className="ti ti-qrcode mr-1" aria-hidden="true"></i>{busy ? 'Generating…' : 'Generate enrollment QR'}
+                </button>
+              </>
+            )}
+          </div>
+          <div className="text-[12.5px]" style={{ color: C.textPrimary }}>
+            <div className="font-bold mb-2">How to enroll</div>
+            <ol className="list-decimal pl-5 space-y-1.5" style={{ color: C.textSecondary }}>
+              <li>Factory-reset the tablet (new devices are already reset).</li>
+              <li>On the first “Welcome” screen, tap the same spot <b>6 times</b>.</li>
+              <li>Connect to Wi-Fi if asked, then scan this QR code.</li>
+              <li>Android downloads the InfraPoint agent and sets it up — no Google account needed.</li>
+              <li>The device appears in this list and on the InfraDC dashboard within a minute.</li>
+            </ol>
+            <div className="font-bold mt-4 mb-1">Already set up with adb?</div>
+            <div style={{ color: C.textSecondary }}>Open the InfraPoint Agent app and enter the server URL and the code shown under the QR.</div>
+            <button onClick={() => setShowCfg(v => !v)} className="mt-4 text-[12px] font-semibold px-3 py-1.5 rounded-lg cursor-pointer" style={{ border: `1px solid ${C.border}`, background: C.surface, color: C.textPrimary }}>
+              <i className="ti ti-settings mr-1" aria-hidden="true"></i>Agent settings
+            </button>
+          </div>
+        </div>
+
+        {showCfg && cfg && (
+          <div className="mt-5 pt-4" style={{ borderTop: `1px solid ${C.border}` }}>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <label className="md:col-span-2"><AndroidLabel t="Agent APK download link (https)" /><input className={inp} style={ist} value={form.apkUrl || ''} onChange={e => setForm({ ...form, apkUrl: e.target.value })} placeholder="https://…/infrapoint-agent.apk" /></label>
+              <label className="md:col-span-2"><AndroidLabel t="APK signature checksum (base64url SHA-256 of the signing certificate)" /><input className={inp} style={ist} value={form.signatureChecksum || ''} onChange={e => setForm({ ...form, signatureChecksum: e.target.value })} /></label>
+              <label><AndroidLabel t="Wi-Fi for setup (optional)" /><input className={inp} style={ist} value={form.wifiSsid || ''} onChange={e => setForm({ ...form, wifiSsid: e.target.value })} placeholder="SSID" /></label>
+              <label><AndroidLabel t={cfg.hasWifiPassword ? 'Wi-Fi password (saved — blank keeps it)' : 'Wi-Fi password'} /><input type="password" className={inp} style={ist} value={form.wifiPassword || ''} onChange={e => setForm({ ...form, wifiPassword: e.target.value })} /></label>
+              <label><AndroidLabel t="Wi-Fi security" /><select className={inp} style={ist} value={form.wifiSecurity || 'WPA'} onChange={e => setForm({ ...form, wifiSecurity: e.target.value })}><option>WPA</option><option>WEP</option><option>NONE</option></select></label>
+              <label><AndroidLabel t="GPS report every (minutes)" /><input type="number" min={1} max={240} className={inp} style={ist} value={form.locationIntervalMin || 10} onChange={e => setForm({ ...form, locationIntervalMin: e.target.value })} /></label>
+            </div>
+            <div className="flex justify-end mt-3">
+              <button onClick={saveCfg} className="ev-btn px-4 py-2 rounded-xl text-[12.5px] font-bold text-white border-none cursor-pointer" style={{ background: C.textPrimary }}>Save settings</button>
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   )
 }
