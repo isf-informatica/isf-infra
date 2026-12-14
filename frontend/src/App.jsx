@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import Login from './pages/auth/Login'
+import SsoCallback from './pages/auth/SsoCallback'
 import Dashboard from './pages/dashboard/Dashboard'
 import NewSchool from './pages/schools/NewSchool'
 import SchoolDetail from './pages/schools/SchoolDetail'
@@ -53,6 +54,7 @@ export default function App() {
         <Route path="/about" element={<InfraPointLanding />} />
 
         <Route path="/login" element={<Login />} />
+        <Route path="/sso-callback" element={<SsoCallback />} />
 
         <Route path="/home" element={<ProtectedRoute><Home /></ProtectedRoute>} />
         <Route path="/home/:key" element={<ProtectedRoute><ModuleIntro /></ProtectedRoute>} />

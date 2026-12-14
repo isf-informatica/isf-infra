@@ -1,6 +1,8 @@
-import { useState } from 'react'
+// import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { login } from '../../api/auth'
+// import { login } from '../../api/auth'
+import { login, getSsoProviders, ssoStartUrl } from '../../api/auth'
 import useAuthStore from '../../store/authStore'
 import logo from '../../assets/logo.png'
 
@@ -24,7 +26,10 @@ export default function Login() {
   const [loading, setLoading] = useState(false)
   const [showDemo, setShowDemo] = useState(false)
   const [demoRole, setDemoRole] = useState('')
+  const [ssoProviders, setSsoProviders] = useState([])   // (Dec 2026) SSO buttons
   const { setAuth } = useAuthStore()
+
+  useEffect(() => { getSsoProviders().then(setSsoProviders).catch(() => {}) }, [])
   const navigate = useNavigate()
 
   const handleLogin = async (e) => {
@@ -246,6 +251,27 @@ export default function Login() {
                 )}
               </button>
             </form>
+
+            {/* (Dec 2026) Single sign-on — shown only when an admin has configured a provider */}
+            {ssoProviders.length > 0 && (
+              <div className="mt-5">
+                <div className="flex items-center gap-3 mb-3">
+                  <div className="flex-1 h-px" style={{ background: INK + '1A' }} />
+                  <span className="text-[11.5px] font-semibold uppercase tracking-widest" style={{ color: SUB }}>or</span>
+                  <div className="flex-1 h-px" style={{ background: INK + '1A' }} />
+                </div>
+                <div className="space-y-2">
+                  {ssoProviders.map(p => (
+                    <a key={p.key} href={ssoStartUrl(p.key)}
+                      className="w-full py-2.5 text-sm font-bold border flex items-center justify-center gap-2 no-underline"
+                      style={{ borderColor: INK + '33', color: INK, background: '#fff' }}>
+                      <i className={`ti ${p.kind === 'google' ? 'ti-brand-google' : p.kind === 'entra' ? 'ti-brand-windows' : 'ti-key'} text-base`} aria-hidden="true"></i>
+                      {p.label}
+                    </a>
+                  ))}
+                </div>
+              </div>
+            )}
 
             <p className="text-center text-[13px] mt-8" style={{ color: SUB }}>
               Need access? Contact your{' '}
