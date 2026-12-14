@@ -308,7 +308,7 @@ function Backups({ meta, toast, onChange }) {
         ))}
         <Field label="Note (optional)"><input className={inputCls} style={inputSt} value={note} onChange={e => setNote(e.target.value)} placeholder="e.g. Before Kumbh go-live" /></Field>
         <Btn primary icon="ti-cloud-upload" disabled={busy || !sel.length} onClick={run}>{busy ? 'Backing up…' : 'Create backup'}</Btn>
-        <p className="text-[11px] mt-3" style={{ color: C.textMuted }}>Compressed JSON with SHA-256 checksum. Copied to cloud storage when S3 is configured on the server — otherwise download it and keep it safe.</p>
+        <p className="text-[11px] mt-3" style={{ color: C.textMuted }}>Compressed JSON with SHA-256 checksum. A copy goes to the ISF office server (and S3 when configured) — the cloud server disk alone is cleared on every redeploy.</p>
       </Card>
       <Card className="lg:col-span-2 overflow-hidden">
         <table className="w-full text-[12.5px]">
@@ -323,7 +323,7 @@ function Backups({ meta, toast, onChange }) {
                 <td className="px-4 py-2.5 text-right tabular-nums">{b.rows.toLocaleString('en-IN')}</td>
                 <td className="px-4 py-2.5 text-right tabular-nums">{fmtBytes(b.size)}</td>
                 <td className="px-4 py-2.5" style={{ color: C.textSecondary }}>{b.location}</td>
-                <td className="px-4 py-2.5 text-right"><Btn icon="ti-download" disabled={!b.localAvailable && !b.location.includes('s3')} onClick={() => dl(b)}>Download</Btn></td>
+                <td className="px-4 py-2.5 text-right"><Btn icon="ti-download" disabled={b.downloadable === false} onClick={() => dl(b)}>Download</Btn></td>
               </tr>
             ))}
             {rows && !rows.length && <tr><td colSpan={6} className="px-4 py-7 text-center" style={{ color: C.textSecondary }}>No backups yet</td></tr>}

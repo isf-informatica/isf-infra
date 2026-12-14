@@ -3,7 +3,38 @@
 Har module ka asli status: frontend live backend se juda hai ya demo (browser localStorage) hai,
 backend bana hai ya nahi, aur test hua ya nahi. Har module complete hone par ye file update hoti hai.
 
-**Last updated:** 3 Nov 2026 (security incident added)
+<!-- **Last updated:** 3 Nov 2026 (security incident added) -->
+**Last updated:** 14 Dec 2026 (poster gap work — InfraDC dashboard, security policy, Data Management, SSO)
+
+## 0. Dec 2026 update — Kumbh Mela poster ke points
+
+Neeche section 1–2 ki tables 3 Nov ki hain; jahan ye section alag kehta hai, ye sahi hai.
+
+| Poster point | Ab status | Kahan |
+|---|---|---|
+| Monitoring & Reporting dashboard (total / compliant / non-compliant / online, device status, platform-wise, recent alerts) | ✅ Live | `/mdm/dashboard` |
+| Alerts & Logs (severity, type, search, CSV export) | ✅ Live | `/mdm/dashboard/alerts` |
+| Device details (compliance, battery, last seen, user, location, OS, AV, firewall, BitLocker) | ✅ Live | Dashboard → Devices → kisi device par click |
+| Security Mgmt: password length, lockout, auto-lock, USB encryption, Defender on, firewall on | ✅ Windows agent enforce karta hai | Policy Management → Security |
+| Threat protection status (antivirus, real-time, signatures, patches) → violations auto-create / auto-resolve | ✅ Live (naya agent ZIP chahiye) | `/device-agent/health` |
+| Wi-Fi fencing (sirf allowed SSID) | ✅ Windows par enforce (`netsh wlan` filters); Wi-Fi adapter na ho to SKIP | Policy |
+| Time fencing (after-hours alert / lock) | ✅ Windows agent check karta hai | Policy |
+| Data Management (register, retention, backups, DPDP requests, audit) | ✅ Live | `/modules/data` (admin/developer) |
+| IAM Integration (OIDC SSO: Entra ID / Google / Keycloak, directory group → role) | ✅ Live | Login page + `/mdm/groups-roles` → SSO & Directory |
+| Agent API URL configurable (on-prem / NIC / MeghRaj) | ✅ env `EASYREACH_PUBLIC_API` | backend |
+| Online status bug (agent_online kabhi 0 nahi hota tha) | ✅ Fixed — last ping 3 min ke andar = online | Reports + Dashboard |
+| Multi-OS (Android / iOS / Linux agents) | 🔴 Baaki — sirf Windows agent hai | — |
+| Containerization (BYOD work profile) | 🔴 Baaki — Android agent ke baad | — |
+| Real GPS geofencing | 🔴 Baaki — Android agent chahiye; Windows par IP-based | — |
+| InfraNet, InfraDMS, InfraCloud, InfraSurveillance, SmartMeters | ⚪ Coming soon | — |
+
+**Deploy steps (Dec 2026):**
+- [ ] Backend `easyreach/main.py` DigitalOcean par update (naye tables khud ban jaate hain: `mdm_device_health`, `dm_*`, `sso_*`)
+- [ ] DigitalOcean env: `EASYREACH_PUBLIC_API` (default DigitalOcean URL hi hai), optional `SSO_FRONTEND_ORIGINS`, `EASYREACH_BACKUP_DIR`
+- [ ] Har PC par naya agent ZIP install — bina iske health / password / Wi-Fi / time fencing nahi chalega
+- [ ] Nightly retention: cron se `POST /easyreach/data/retention/run-all` header `x-cron-secret: <LICENSE_CRON_SECRET>`
+- [ ] SSO: IdP par Redirect URI register karo (SSO & Directory tab mein dikhta hai)
+- [ ] `.cpanel.yml` ka `DEPLOYPATH` abhi bhi `easyreach.easylearn.org.in` hai — infrapoint.co.in ka path confirm karke badlo
 
 **Legend**
 - ✅ **Complete** — frontend live backend se juda, backend tested, (MDM ke liye) asli PC par lagta hai
@@ -98,4 +129,9 @@ Dono repos (`isf-api`, `isf-infra`) mein malware tha, `isf_user` naam se `isf-in
 | 3 Nov 2026 | File storage → ISF office server (Service Desk, Visitors, Issues, App installers); S3 sirf fallback |
 | 3 Nov 2026 | 🚨 Malware removed from isf-infra (workflows + VS Code auto-run task + fake font), same as isf-api |
 | 3 Nov 2026 | Module 8: App Management live — backend + PC agent + frontend (pehla module jiska backend scratch se bana) |
+| 14 Dec 2026 | License + Service Desk: hardcoded backend URL hataya (shared axios base) |
+| 14 Dec 2026 | InfraDC dashboard + Alerts & Logs + Device details; device health report (battery / Defender / firewall / BitLocker / patches) |
+| 14 Dec 2026 | Policy enforcement on Windows: password, lockout, auto-lock, USB encryption, Defender, firewall, Wi-Fi fencing, time fencing |
+| 14 Dec 2026 | Data Management module (register, retention preview + purge, backups → office server / S3, DPDP requests, audit) |
+| 14 Dec 2026 | IAM: OIDC SSO + directory group → role mapping |
 | 2 Nov 2026 | Module 6: Account Manager live; backend money precision bug fix (FLOAT ≈7 digit → DOUBLE, ₹12,34,567.89 pehle ₹12,34,570 save hota tha) |
