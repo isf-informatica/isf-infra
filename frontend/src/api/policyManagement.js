@@ -28,8 +28,19 @@ export const getPolicySummary = async () => (await api.get(`${B}/summary`)).data
 // GET /easyreach/mdm/policies/targets  → [{ id, name, devices }]  (devices = real Windows PCs with agent)
 export const getPolicyTargets = async () => d(await api.get(`${B}/targets`))
 
+// (Dec 2026) Missing setting groups (old / API-created policies) crashed the page —
+// har group ko defaults ke saath merge karo.
+export const withDefaults = (p) => {
+  const base = DEFAULT_SETTINGS()
+  const s = p?.settings || {}
+  const merged = {}
+  Object.keys(base).forEach(k => { merged[k] = { ...base[k], ...(s[k] || {}) } })
+  return { ...p, settings: { ...s, ...merged } }
+}
+
 // GET /easyreach/mdm/policies
-export const getPolicies = async () => d(await api.get(B))
+// export const getPolicies = async () => d(await api.get(B))
+export const getPolicies = async () => (d(await api.get(B)) || []).map(withDefaults)
 
 // POST /easyreach/mdm/policies   |   PUT /easyreach/mdm/policies/{id}
 export const savePolicy = async (policy) => {
