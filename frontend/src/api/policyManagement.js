@@ -11,7 +11,8 @@ import { toCsvBlob } from './mdmDemoStore'
    ───────────────────────────────────────────────────────────────────────────── */
 export const DEFAULT_SETTINGS = () => ({
   restrictions: { camera: true, usbStorage: true, bluetooth: true, screenshot: true, factoryReset: false, unknownSources: false, developerOptions: false, hotspot: false },
-  security: { screenLock: true, pinLength: 4, autoLockMins: 5, maxFailedAttempts: 10, encryptExternal: false },
+  // security: { screenLock: true, pinLength: 4, autoLockMins: 5, maxFailedAttempts: 10, encryptExternal: false },
+  security: { screenLock: true, pinLength: 4, autoLockMins: 5, maxFailedAttempts: 10, encryptExternal: false, threatProtection: false, firewall: false },
   network: { wifiFencing: false, ssids: [], alertOnMismatch: true },
   timeFencing: { enabled: false, start: '08:00', end: '17:00', days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], afterHours: 'alert' },
   geofence: { enabled: false, radiusM: 100, intervalMins: 15 },

@@ -111,6 +111,8 @@ function PoliciesTab({ summary, institutions, toast, onChange, goTo }) {
             s.timeFencing.enabled && `${s.timeFencing.start}–${s.timeFencing.end}`,
             s.geofence.enabled && `Geofence ${s.geofence.radiusM} m`,
             s.security.encryptExternal && 'Storage encrypted',
+            s.security.threatProtection && 'Antivirus enforced',   // (Dec 2026)
+            s.security.firewall && 'Firewall on',
           ].filter(Boolean)
           return (
             <div key={p.id} className="mk-row px-5 py-4 flex items-center gap-4 flex-wrap cursor-pointer" style={{ borderBottom: `1px solid ${C.border}` }} onClick={() => setEditing(p)}>
@@ -241,7 +243,8 @@ function PolicyEditor({ policy, onClose, onSaved }) {
                 {[1, 2, 5, 10, 15].map(n => <option key={n} value={n}>{n} min</option>)}
               </Select>
             </Field>
-            <Field label="Wipe after failed tries">
+            {/* <Field label="Wipe after failed tries"> */}
+            <Field label="Lock / wipe after failed tries">
               <Select value={s.security.maxFailedAttempts} onChange={e => upd('security', 'maxFailedAttempts', +e.target.value)} className="w-full">
                 {[5, 10, 15].map(n => <option key={n} value={n}>{n} attempts</option>)}
               </Select>
@@ -250,6 +253,16 @@ function PolicyEditor({ policy, onClose, onSaved }) {
         )}
         <Divider />
         <Toggle icon="ti-file-lock" label="Encrypt external storage" desc="SD cards / USB drives are encrypted with a device key" on={s.security.encryptExternal} onChange={v => upd('security', 'encryptExternal', v)} />
+        {/* (Dec 2026) Threat protection + firewall — Windows agent enforces these; health report shows status */}
+        <Divider />
+        <Toggle icon="ti-shield-lock" label="Threat protection (antivirus always on)" desc="Turns Defender real-time protection back on; off/outdated antivirus shows as a high alert" on={!!s.security.threatProtection} onChange={v => upd('security', 'threatProtection', v)} />
+        <Divider />
+        <Toggle icon="ti-flame" label="Firewall always on" desc="Enables the firewall on every network profile" on={!!s.security.firewall} onChange={v => upd('security', 'firewall', v)} />
+        {platform === 'windows' && (
+          <div className="pb-3 pt-1 text-[11px]" style={{ color: C.textMuted }}>
+            Windows: PIN length = minimum password length for local accounts, failed tries = account lockout, auto-lock = idle lock. USB encryption needs BitLocker To Go.
+          </div>
+        )}
       </Section>
 
       <Section icon="ti-wifi" title="Wi-Fi fencing" desc="Device must stay on the institute's own Wi-Fi"

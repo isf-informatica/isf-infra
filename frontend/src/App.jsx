@@ -14,6 +14,7 @@ import ComingSoon from './pages/modules/ComingSoon'
 import MdmHub from './pages/mdm/MdmHub'
 import GroupsRoles from './pages/mdm/GroupsRoles'
 import ReportsView from './pages/mdm/ReportsView'
+import DashboardView from './pages/mdm/DashboardView'
 import GeofencingView from './pages/mdm/GeofencingView'
 import EnrollmentView from './pages/mdm/EnrollmentView'
 import RemoteManagementView from './pages/mdm/RemoteManagementView'
@@ -58,6 +59,8 @@ export default function App() {
         <Route path="/mdm" element={<ProtectedRoute><MdmHub /></ProtectedRoute>} />
         <Route path="/mdm/groups-roles" element={<ProtectedRoute><GroupsRoles /></ProtectedRoute>} />
         <Route path="/mdm/reports" element={<ProtectedRoute><ReportsView /></ProtectedRoute>} />
+        <Route path="/mdm/dashboard" element={<ProtectedRoute><DashboardView /></ProtectedRoute>} />
+        <Route path="/mdm/dashboard/:tab" element={<ProtectedRoute><DashboardView /></ProtectedRoute>} />
         <Route path="/mdm/geofencing" element={<ProtectedRoute><GeofencingView /></ProtectedRoute>} />
         <Route path="/mdm/enrollment" element={<ProtectedRoute><EnrollmentView /></ProtectedRoute>} />
         <Route path="/mdm/remote-management" element={<ProtectedRoute><RemoteManagementView /></ProtectedRoute>} />

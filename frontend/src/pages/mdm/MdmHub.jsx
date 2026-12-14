@@ -31,6 +31,16 @@ const C = {
 // an empty features list is fully "planned" (nothing built yet).
 const CATEGORIES = [
   {
+    // (Dec 2026) poster-style InfraDC dashboard: compliance, platform, alerts, device details
+    key: 'dashboard',
+    title: 'InfraDC Dashboard & Alerts',
+    icon: 'ti-layout-dashboard',
+    accent: '#1E3A8A',
+    gradient: 'linear-gradient(135deg, #1E3A8A, #3B82F6)',
+    path: '/mdm/dashboard',
+    features: ['Compliant / non-compliant / online', 'Platform-wise devices', 'Security posture (AV, BitLocker, battery)', 'Alerts & logs + CSV export', 'Device details'],
+  },
+  {
     key: 'enrollment',
     title: 'Device Enrollment & Provisioning',
     icon: 'ti-plug-connected',
@@ -64,7 +74,8 @@ const CATEGORIES = [
     accent: '#17B26A',
     gradient: 'linear-gradient(135deg, #17B26A, #6EE7B7)',
     path: '/mdm/policy-management',
-    features: ['Security policy profiles', 'Hardware restrictions', 'Wi-Fi & time fencing', 'Push & compliance tracking', 'Audit log'],
+    // features: ['Security policy profiles', 'Hardware restrictions', 'Wi-Fi & time fencing', 'Push & compliance tracking', 'Audit log'],
+    features: ['Password, auto-lock & lockout', 'Threat protection & firewall', 'Hardware restrictions', 'Wi-Fi & time fencing (enforced)', 'Push & compliance tracking', 'Audit log'],
   },
   {
     key: 'groups-roles',
@@ -73,7 +84,8 @@ const CATEGORIES = [
     accent: '#DB2777',
     gradient: 'linear-gradient(135deg, #DB2777, #F472B6)',
     path: '/mdm/groups-roles',
-    features: ['Role assignment (UI preview)', 'Device grouping (UI preview)'],
+    // features: ['Role assignment (UI preview)', 'Device grouping (UI preview)'],
+    features: ['Role assignment', 'Device grouping', 'Group remote wipe'],
   },
   {
     key: 'hardware-security',
@@ -91,7 +103,8 @@ const CATEGORIES = [
     accent: '#65A30D',
     gradient: 'linear-gradient(135deg, #4D7C0F, #84CC16)',
     path: '/mdm/geofencing',
-    features: ['IP-based location (approximate)', 'Manual location correction'],
+    // features: ['IP-based location (approximate)', 'Manual location correction'],
+    features: ['Geofence per institution', 'IP-based location (approximate)', 'Breach events', 'Manual location correction'],
   },
   {
     key: 'content-publishing',
@@ -118,7 +131,8 @@ const CATEGORIES = [
     accent: '#CA8A04',
     gradient: 'linear-gradient(135deg, #B7791F, #EAB308)',
     path: '/mdm/reports',
-    features: ['Total institutions count', 'Active / Pending / Killed counts'],
+    // features: ['Total institutions count', 'Active / Pending / Killed counts'],
+    features: ['Devices, online & compliance', 'Violations & remote wipes', 'Content & app stats', 'Per-institution breakdown'],
   },
 ]
 

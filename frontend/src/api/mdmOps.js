@@ -75,3 +75,30 @@ export const setGeofence = async (cfg) => {
   const res = await api.post('/easyreach/mdm/geofence', cfg)
   return res.data.data
 }
+
+/* ── InfraDC Dashboard / Alerts & Logs / Device details  (Dec 2026) ──
+   Data = device-agent health reports (battery, Defender, firewall, BitLocker, patches)
+   + policy / app / geofence / command events. */
+// GET /easyreach/mdm/dashboard
+export const getMdmDashboard = async () => {
+  const res = await api.get('/easyreach/mdm/dashboard')
+  return res.data
+}
+
+// GET /easyreach/mdm/alerts?severity=&kind=&q=&days=
+export const getMdmAlerts = async (params = {}) => {
+  const res = await api.get('/easyreach/mdm/alerts', { params })
+  return res.data   // { data: [...], kinds: [...], total }
+}
+
+// GET /easyreach/mdm/devices
+export const getMdmDeviceList = async () => {
+  const res = await api.get('/easyreach/mdm/devices')
+  return res.data.data || []
+}
+
+// GET /easyreach/mdm/devices/{id}/details
+export const getMdmDeviceDetails = async (deviceId) => {
+  const res = await api.get(`/easyreach/mdm/devices/${deviceId}/details`)
+  return res.data
+}
