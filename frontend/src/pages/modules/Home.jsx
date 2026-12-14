@@ -49,7 +49,8 @@ export const MODULES = [
     gradient: 'linear-gradient(135deg, #2563EB, #60A5FA)',
     path: '/mdm',
     summary: 'Remote device management — control, lock, wipe and monitor every enrolled Windows & Android device across your institutions from one console.',
-    features: ['Device enrollment & provisioning', 'Remote management (lock / wipe / restart)', 'App management (blacklist / whitelist / push)', 'Security policies, Wi-Fi & time fencing', 'Content publishing & secure browser', 'Geofencing & real-time reports'],
+    // features: ['Device enrollment & provisioning', 'Remote management (lock / wipe / restart)', 'App management (blacklist / whitelist / push)', 'Security policies, Wi-Fi & time fencing', 'Content publishing & secure browser', 'Geofencing & real-time reports'],
+    features: ['Dashboard: compliance, platforms & alerts', 'Device enrollment & provisioning', 'Remote management (lock / wipe / restart / screen)', 'App management (blacklist / whitelist / push)', 'Security policies, threat protection, Wi-Fi & time fencing', 'Content publishing & secure browser', 'Geofencing & real-time reports'],
   },
   {
     key: 'infradrm',
@@ -183,6 +184,19 @@ export const MODULES = [
     path: '/modules/visitors',
     summary: 'Register every visitor at the gate with photo and ID, issue a time-bound gate pass, see who is on premises right now and keep a security log of every entry and exit.',
     features: ['Visitor registration with photo & ID proof', 'Time-bound gate pass (1 to 24 hours) with print', 'Live on-premises list with expired-pass alerts', 'One-click check-out & cancel', 'Visit history & CSV report by date range', 'Security log of every check-in / check-out'],
+  },
+  {
+    // (Dec 2026) Data Management — admin / developer only
+    key: 'datamanagement',
+    title: 'Data Management',
+    tagline: 'Retention, backup & governance',
+    icon: 'ti-database-cog',
+    accent: '#0F766E', deep: '#115E59', bg: '#F0FDFA', border: '#99F6E4',
+    gradient: 'linear-gradient(135deg, #14B8A6, #115E59)',
+    path: '/modules/data',
+    roles: ['admin', 'developer'],
+    summary: 'Know what data you hold and keep it safe — a data register with classification and purpose, retention rules that purge old logs and personal data, verified backups, and DPDP data-principal request tracking.',
+    features: ['Data register (classification, PII, purpose, legal basis)', 'Retention rules with preview & purge', 'Backups with checksum (+ cloud copy)', 'Access / correction / erasure requests (DPDP)', 'Full audit log'],
   },
   {
     key: 'infrasurveillance',
