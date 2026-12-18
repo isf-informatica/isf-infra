@@ -126,6 +126,7 @@ export const MODULES = [
     accent: '#0EA5E9', deep: '#0369A1', bg: '#F0F9FF', border: '#BAE6FD',
     gradient: 'linear-gradient(135deg, #38BDF8, #0369A1)',
     path: '/modules/organizer',
+    externalUrl: 'https://easyorganizer.infrapoint.co.in/',
     summary: 'Plan the day without leaving InfraPoint — sticky notes, to-do lists with due dates and priorities, and a month calendar for meetings, site visits and deadlines.',
     features: ['Today view — schedule, due & overdue tasks', 'Colour sticky notes with pinning & search', 'Task lists with priority & due dates', 'Month calendar with events & task due dates', 'Quick-add tasks and events'],
   },
@@ -268,7 +269,7 @@ export default function Home() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
             {mods.map(m => (
-              <button key={m.key} onClick={() => navigate(`/home/${m.key}`)}
+              <button key={m.key} onClick={() => m.externalUrl ? window.open(m.externalUrl, '_blank', 'noopener,noreferrer') : navigate(`/home/${m.key}`)}
                 className="hm-card group text-left rounded-2xl overflow-hidden flex flex-col cursor-pointer p-5"
                 style={{ background: C.surface, border: `1px solid ${C.border}`, boxShadow: '0 1px 1px rgba(26,26,24,0.03)' }}
                 onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-3px)'; e.currentTarget.style.boxShadow = '0 1px 1px rgba(26,26,24,0.04), 0 18px 34px -24px rgba(26,26,24,0.4)'; e.currentTarget.style.borderColor = C.borderStrong }}
